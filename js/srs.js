@@ -10,14 +10,19 @@ export const today = () => {
 const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
 const numDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
 
-export function grade(state, id, ok) {
+// ok: 맞혔는지. srs=false면 하루 기록만 남기고 복습 일정은 건드리지 않음.
+// 복습 날짜가 아직 안 된 글자를 맞히면 상자를 올리지 않는다 (같은 날 여러 번 풀어도 "외움"이 부풀지 않게).
+export function grade(state, id, ok, srs = true) {
   const first = !state.items[id];
   const it = state.items[id] || { b: 0, r: 0, w: 0 };
-  const b = ok ? Math.min((it.b || 0) + 1, INTERVALS.length - 1) : 1;
-  state.items[id] = {
-    b, r: (it.r || 0) + (ok ? 1 : 0), w: (it.w || 0) + (ok ? 0 : 1),
-    d: numDay(dayNum(today()) + INTERVALS[b]), t: Date.now(),
-  };
+  if (srs) {
+    const due = first || !it.d || it.d <= today();
+    const b = !ok ? 1 : due ? Math.min((it.b || 0) + 1, INTERVALS.length - 1) : (it.b || 0);
+    state.items[id] = {
+      b, r: (it.r || 0) + (ok ? 1 : 0), w: (it.w || 0) + (ok ? 0 : 1),
+      d: ok && !due ? it.d : numDay(dayNum(today()) + INTERVALS[b]), t: Date.now(),
+    };
+  }
   const t = today();
   if (!state.days.includes(t)) state.days.push(t);
   // 하루 기록: 푼 문제 q, 맞힌 문제 r, 처음 본 글자 n

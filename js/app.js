@@ -75,7 +75,7 @@ function home() {
       return `<button class="lang ${on ? 'on' : ''}" data-l="${l.id}" ${l.ready ? '' : 'disabled'} aria-pressed="${on}">
         <span class="native">${esc(l.native)}</span>
         <span class="lname">${esc(l.name)}</span>
-        <span class="lgoal">${l.ready ? `${esc(l.goal)} · 전체 ${p}%` : '준비 중'}</span>
+        <span class="lgoal">${l.ready ? `${esc(l.goal)} · 전체 과정 ${p}%` : '준비 중'}</span>
       </button>`;
     }).join('')}</div>
   </section>
@@ -109,12 +109,12 @@ function dashboard(L) {
     <article class="panel progress">
       <h3>진행률</h3>
       <div class="bignum">${stageProgress(s1)}<small>%</small></div>
-      <p class="muted">${s1.no}단계 ${esc(s1.name)} · 수업 ${doneLessons()} / ${GROUPS.length}</p>
+      <p class="muted">${s1.no}단계 ${esc(s1.name)} · 끝낸 수업 ${doneLessons()} / ${GROUPS.length}</p>
       <ul class="stages">${L.stages.map(s => `<li class="${s.ready ? '' : 'soon'}">
         <span>${s.no}. ${esc(s.name)}</span>
         <span class="meter"><i style="width:${stageProgress(s)}%"></i></span>
         <span class="v">${s.ready ? stageProgress(s) + '%' : '준비 중'}</span></li>`).join('')}</ul>
-      <p class="sub">외운 글자 <b>${mastered}</b> / ${total} <span class="muted">· 복습에서 ${MASTER_BOX}번 이상 이어서 맞힌 글자</span></p>
+      <p class="sub">외운 글자 <b>${mastered}</b> / ${total} <span class="muted">· 복습 날마다 ${MASTER_BOX}번 연달아 맞혀, 다음 복습이 일주일 뒤로 넘어간 글자</span></p>
     </article>
     <article class="panel">
       <h3>오늘 한 것</h3>
@@ -131,9 +131,9 @@ function dashboard(L) {
     <article class="panel">
       <h3>내일 할 것</h3>
       <ul class="todo">
-        <li><span>복습</span><b>${dueTm}개</b></li>
+        <li><span>복습할 글자</span><b>${dueTm}개</b></li>
         <li><span>새 수업</span><b class="jp">${ng ? `${pad(lessonNo(ng))}. ${esc(ng.name)}` : '모두 완료'}</b></li>
-        <li><span>예상 시간</span><b>약 ${minutes}분</b></li>
+        <li><span>예상 시간</span><b>${minutes}분 안팎</b></li>
       </ul>
     </article>
     <article class="panel wide">
@@ -389,8 +389,8 @@ function startQuiz({ ids, list, mode = 'mix', n = 20, title, lesson }) {
         if (!missed.includes(id)) missed.push(id);
         if (lesson && !retry.has(id + mode)) { retry.add(id + mode); list.push({ id, mode }); }
       }
-      // 수업 퀴즈에서 다시 나온 문제는 맞혀도 기록하지 않음 (첫 답만 반영)
-      if (!lesson || !retry.has(id + mode) || !ok) store.update(s => grade(s, id, ok));
+      // 수업 퀴즈에서 다시 나온 문제를 맞힌 것은 복습 일정에 반영하지 않음 (오늘 푼 문제 수에는 포함)
+      store.update(s => grade(s, id, ok, !(lesson && ok && retry.has(id + mode))));
       if (mode !== 'listen') speak(it.char);
       const nx = $('#next'); nx.hidden = false; nx.focus();
       nx.addEventListener('click', () => { q++; q < list.length ? ask() : finish(); });

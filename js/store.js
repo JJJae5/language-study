@@ -7,7 +7,7 @@
 const LS_PREFIX = 'langstudy:';
 
 export function emptyState() {
-  return { v: 1, items: {}, lessons: {}, days: [], updated: 0 };
+  return { v: 1, items: {}, lessons: {}, days: [], log: {}, updated: 0 };
 }
 
 // 두 기록 합치기: 글자는 최신 것, 레슨·학습일은 합집합
@@ -20,6 +20,13 @@ export function merge(a, b) {
   out.items = items;
   out.lessons = { ...(a.lessons || {}), ...(b.lessons || {}) };
   out.days = [...new Set([...(a.days || []), ...(b.days || [])])].sort();
+  // 하루 기록은 날짜·항목별로 큰 값
+  const log = { ...(a.log || {}) };
+  for (const [d, g] of Object.entries(b.log || {})) {
+    const x = log[d] || {};
+    log[d] = { q: Math.max(x.q || 0, g.q || 0), r: Math.max(x.r || 0, g.r || 0), n: Math.max(x.n || 0, g.n || 0) };
+  }
+  out.log = log;
   out.updated = Math.max(a.updated || 0, b.updated || 0);
   return out;
 }

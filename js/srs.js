@@ -11,6 +11,7 @@ const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Math.ro
 const numDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
 
 export function grade(state, id, ok) {
+  const first = !state.items[id];
   const it = state.items[id] || { b: 0, r: 0, w: 0 };
   const b = ok ? Math.min((it.b || 0) + 1, INTERVALS.length - 1) : 1;
   state.items[id] = {
@@ -19,7 +20,13 @@ export function grade(state, id, ok) {
   };
   const t = today();
   if (!state.days.includes(t)) state.days.push(t);
+  // 하루 기록: 푼 문제 q, 맞힌 문제 r, 처음 본 글자 n
+  const log = state.log || (state.log = {});
+  const g = log[t] || (log[t] = { q: 0, r: 0, n: 0 });
+  g.q++; if (ok) g.r++; if (first) g.n++;
 }
+
+export const addDays = (s, n) => numDay(dayNum(s) + n);
 
 export const isDue = (it) => it && it.d && it.d <= today();
 export const level = (it) => !it ? 'new' : it.b >= MASTER_BOX ? 'master' : 'learning';
